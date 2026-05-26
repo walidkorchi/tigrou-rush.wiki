@@ -1,5 +1,3 @@
-# Death & Respawn
-
 | Condition | Outcome |
 |---|---|
 | Bed intact | Respawn at bed with protection |
