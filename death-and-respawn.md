@@ -43,7 +43,3 @@ When a player disconnects from a RUNNING `GameRoom`, a `ReconnectData` snapshot 
 - `GameManager.consumeReconnectData(UUID)` — called from `onPlayerJoin`; removes and returns the snapshot (one-shot)
 - `GameManager.handleReconnect(Player, GameRoom, ReconnectData)` — scheduled 1 tick after join to ensure full player initialization; applies the appropriate outcome above
 - `applyHubLobbyState(Player)` in `PlayerActivity` — SURVIVAL mode, MAX_HEALTH, food level 20, saturation 20f, `restoreHubInventory()`, teleport to `lobby-spawn` config location
-
----
-
-## Forbidden Zone
