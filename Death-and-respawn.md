@@ -1,3 +1,5 @@
+# Summary
+
 | Condition | Outcome |
 |---|---|
 | Bed intact | Respawn at bed with protection |
@@ -12,7 +14,7 @@
 - Action bar shows countdown: `§aProtection: Xs`
 - Disabled by setting `respawn-protection: 0`
 
-### Spectator
+## Spectator
 
 A player in a `GameRoom` who is not part of any team. Two distinct origins, same treatment:
 
@@ -23,7 +25,7 @@ Both are in SPECTATOR gamemode, hidden from team players, given a compass (slot 
 
 **Spectator compass** (slot 0): right-clicking returns the player to the main lobby and clears their inventory.
 
-### Disconnect & Reconnect
+## Disconnect & Reconnect
 
 When a player disconnects from a RUNNING `GameRoom`, a `ReconnectData` snapshot is saved in `GameManager` keyed by UUID. On reconnect, the snapshot is consumed and one of four outcomes applies:
 
