@@ -34,15 +34,15 @@
 
 # World & Map
 
-### GameRoom
+## GameRoom
 
 A self-contained game instance: one void world, one `Game` object, one host. Identified by a short UUID (8 chars). Destroyed (world unloaded and deleted) after the game ends. Each `GameRoom` is identified in the world filesystem as `rush_game_{n}_{host}` with auto-save disabled.
 
-### WaitingRoom
+## WaitingRoom
 
 A schematic (`waiting_room.schem`) pasted at `(0, 0, 0)` of each GameRoom's void world during the CREATING phase. Serves as the pre-game lobby where players congregate and select teams. The WorldEdit copy origin is the player spawn point — players are teleported to `(0, 0, 0)` of the game world on join or when room creation completes.
 
-### 4-Island Schema
+## 4-Island Schema
 
 - **4 islands** loaded from a map-type schematic (WorldEdit), each rotated and placed at ±40 blocks from center (0, 0)
   - Island 0: (0, −offset) rotation −90° — North
@@ -52,19 +52,36 @@ A schematic (`waiting_room.schem`) pasted at `(0, 0, 0)` of each GameRoom's void
 - The only buildable zone is a **ring path** connecting all 4 islands; the center and outer corners are always blocked
 - Supports 2–4 teams
 
-### 8-Island Schema
+## 8-Island Schema
 
 - **8 islands** at all 8 compass points (N, NE, E, SE, S, SW, W, NW) at ±40 blocks from center
 - The only buildable zones are **4 corner quarter-circles** (one per diagonal), connecting adjacent diagonal island pairs; the central square and edge bands are always blocked
 - Supports 2–8 teams
 - Status: not yet fully implemented (`EIGHT_ISLANDS` enum exists, creation is blocked with a message)
 
-### Common
+## Common
 
 - Islands are pasted at `worldMaxHeight − 12`
 - **Void world generator** — no terrain between islands
 - **Multi-room support:** each `GameRoom` gets a dedicated void world
 
-### MapType
+## MapType
 
 An enum of 8 visual themes for the island schematic: `NORMAL`, `OLD_SCHOOL`, `NETHER`, `END`, `AQUAMARINE`, `SUMMER`, `CHERRY`, `WINTER`. Purely cosmetic — only the island schematic filename changes (`rush_island-{type}.schem`). World environment, gameplay rules, and placeable blocks are identical across all map types. Chosen by the host at room creation.
+
+# Forbidden Zone
+
+Only active when exactly **2 teams** are in the game. Absent with 3 or more teams.
+
+Before overtime, block placement is blocked along the short-path corridor between the two neighboring team islands. The wedge precisely covers the ring segment (4-island) or corner pocket (8-island) that forms the direct path between the two teams' islands, without bleeding into adjacent zones.
+
+**Formula:**
+```
+midline_angle  = atan2(midZ, midX)          // midpoint between the two teams' spawns
+block_angle    = atan2(block.Z, block.X)
+diff           = block_angle − midline_angle
+half_angle     = π / (2 × islandCount)       // ±22.5° for 4-island, ±11.25° for 8-island
+if |diff| < half_angle → placement BLOCKED
+```
+
+The blocked zone is **dynamic** — computed from whichever two teams are actually playing, not hardcoded to a fixed quadrant. Lifted when overtime begins at 30 minutes.
