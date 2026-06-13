@@ -1,8 +1,6 @@
-# Replays
-
 When a GameRoom game ends, it is automatically **archived** as a replay file. Replays allow any player to rewatch a completed game from a dedicated replay world.
 
-### Recording (`ReplayRecorder`)
+## Recording (`ReplayRecorder`)
 
 - Created at `Game.start()` for GameRoom mode only; destroyed at `Game.endGame()`
 - Registers itself as a Bukkit `Listener` and cancels/unregisters at `stop()`
@@ -11,7 +9,7 @@ When a GameRoom game ends, it is automatically **archived** as a replay file. Re
 - **Direct hooks from `Game`:** `recordDeath`, `recordRespawn` (called from `addProtection`), `recordBedDestroy`, `recordPhaseChange` ("OVERTIME")
 - Global events (phase changes, bed destructions) are stored under a sentinel UUID `(0L, 0L)` in the action map
 
-### Storage (`ReplayStorage`)
+## Storage (`ReplayStorage`)
 
 - Saves to `plugins/TigrouRush/replays/{sessionId}.json` (one file per GameRoom session)
 - **Cap:** 20 files maximum; oldest by last-modified time is deleted before a new save
@@ -19,7 +17,7 @@ When a GameRoom game ends, it is automatically **archived** as a replay file. Re
 - `listReplays()` reads only `ReplayHeader` from each file (no actions loaded)
 - `load(sessionId)` returns the full `ReplayFile` including all actions
 
-### Data Model
+## Data Model
 
 | Type | Description |
 |---|---|
@@ -30,23 +28,23 @@ When a GameRoom game ends, it is automatically **archived** as a replay file. Re
 
 Serialized with Gson using a `type` discriminator field. UUID serialized as a string. Inner `Gson` instance in the adapter avoids recursive `StackOverflowError`.
 
-### Seek Utility (`ReplaySeek`)
+## Seek Utility (`ReplaySeek`)
 
 `computeRestores(frames, fromMs, toMs)` — pure static method. For backwards seeks (toMs < fromMs), returns all `BlockChangeAction`s in the window, mapped to `BlockRestore` with `oldMaterial`, in reverse-chronological order. Returns empty list for forward seeks.
 
-### Archived Replay Listing
+## Archived Replay Listing
 
 - Displayed as **yellow wool** in the room listing GUI
 - Clicking a replay item starts world creation via `ReplayManager.joinReplay()`; concurrent join attempts are queued via `pendingViewers` and all receive `addViewer()` when the world is ready
 
-### Replay World
+## Replay World
 
 - Named `rush_replay_{sessionId}` — void world created via `GameManager.createReplayWorld()`
 - Island schematics pasted using `mapTypeName` from the header (falls back to `NORMAL` if absent)
 - Destroyed via `GameManager.destroyReplayWorld(world)` when the last viewer leaves
 - `ReplayManager` (instance on `Main`) maintains `activePlaybacks`, `pendingViewers`, and `viewerToSession` maps
 
-### Playback (`ReplayPlayback`)
+## Playback (`ReplayPlayback`)
 
 One `ReplayPlayback` instance per active session. All viewers of the same session share one playhead.
 
@@ -54,7 +52,7 @@ One `ReplayPlayback` instance per active session. All viewers of the same sessio
 - **Tick loop** runs every server tick; advances `playheadMs += 50 × speedMultiplier`, dispatches actions in window, then teleports follow-camera viewers
 - **Dead mannequins** are hidden by teleporting underground (`world.getMinHeight()`); `deadPlayers` set prevents `MoveAction` from moving them while dead
 
-### Dispatchable Actions
+## Dispatchable Actions
 
 | Action | Effect |
 |---|---|
@@ -65,11 +63,11 @@ One `ReplayPlayback` instance per active session. All viewers of the same sessio
 | `PhaseAction("OVERTIME")` | Shows OVERTIME title to all viewers |
 | `BedDestroyAction` | Sends bed-destroyed chat message to all viewers |
 
-### Seek
+## Seek
 
 `seek(targetMs)` — forward seek dispatches all actions in the window via `dispatchAction`; backward seek restores blocks via `ReplaySeek.computeRestores`, then calls `repositionMannequins(targetMs)` which rescans all action lists to rebuild mannequin positions and the `deadPlayers` set, and resets all `frameIndices`.
 
-### Viewer Hotbar
+## Viewer Hotbar
 
 | Slot | Item | Function |
 |---|---|---|
@@ -82,7 +80,3 @@ One `ReplayPlayback` instance per active session. All viewers of the same sessio
 | 6 | Nether Star | Opens `ReplayViewerMenuGUI` (§8Replay Viewer, 3 rows): slot 11 = OAK_DOOR to leave; slot 15 = gray/lime dye to toggle Night Vision |
 
 Speed multiplier steps: `{0.25, 0.5, 1.0, 2.0, 3.0, 4.0}`. Night vision is cleared unconditionally on replay exit regardless of how the player leaves.
-
----
-
-## Glossary
