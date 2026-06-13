@@ -1,6 +1,4 @@
-# Rank System v2
-
-Replace the linear numeric level system (1–150, XP capped at ~238K cumulative) with a **36-rank prestige system** rendered via a CraftEngine `BitmapImage` spritesheet (3×12 grid). Each rank within a prestige is 25% harder to reach than the previous one, but the growth rate is **nerfed per prestige** to keep Gold accessible. Players start unranked and must earn 10,000 XP to achieve their first rank.
+CraftEngine `BitmapImage` spritesheet (3×12 grid). Each rank within a prestige is 25% harder to reach than the previous one, but the growth rate is **nerfed per prestige** to keep Gold accessible. Players start unranked and must earn 10,000 XP to achieve their first rank.
 
 **Prestige nerf coefficients** (applied to the growth rate, not to XP earnings):
 - Bronze: ×1.0 → all 12 ranks use the full ×1.25 multiplier
@@ -9,7 +7,7 @@ Replace the linear numeric level system (1–150, XP capped at ~238K cumulative)
 
 This means each prestige curves more gently than the last, so Gold Ruby III requires ~14K games instead of ~80K.
 
-### Rank Structure
+## Rank Structure
 
 **Spritesheet Grid (3 rows × 12 columns)**
 
@@ -29,7 +27,7 @@ Each row is a **prestige**; each column is a rank within that prestige:
 
 **Unranked State:** A player with `totalXP < 10,000` has `rankIndex = -1`. No rank image is shown — instead, a progress bar toward the first rank is displayed.
 
-### XP Thresholds
+## XP Thresholds
 
 **Formula:** Each prestige has its own effective multiplier: `effMultiplier = 1 + (RANK_MULTIPLIER - 1) × PRESTIGE_NERF[prestige]`
 
@@ -83,79 +81,8 @@ Thresholds are cumulative — `totalXP` must reach or exceed a threshold to atta
 | 34 | Gold | Ruby | II | ×1.125 | 3,792,104 | 474,013 | 12,312 |
 | 35 | Gold | Ruby | III | ×1.125 | 4,266,117 | — | 13,851 |
 
-### Threshold Implementation
+## Prestige crossover celebration
 
-```java
-public static final long FIRST_RANK_XP = 10_000;
-public static final double RANK_MULTIPLIER = 1.25;
-public static final double[] PRESTIGE_NERFS = { 1.0, 0.8, 0.5 };
-
-public static long getRankThreshold(int rankIndex) {
-    if (rankIndex < 0) return 0;
-    if (rankIndex < 12) {
-        return (long) (FIRST_RANK_XP * Math.pow(RANK_MULTIPLIER, rankIndex));
-    }
-    int prestige = rankIndex / 12;
-    int offset = rankIndex % 12;
-    long base = getRankThreshold(prestige * 12 - 1);
-    double effMultiplier = 1 + (RANK_MULTIPLIER - 1) * PRESTIGE_NERFS[prestige];
-    return (long) (base * Math.pow(effMultiplier, offset + 1));
-}
-
-public static double getEffectiveMultiplier(int rankIndex) {
-    if (rankIndex < 12) return RANK_MULTIPLIER;
-    int prestige = rankIndex / 12;
-    return 1 + (RANK_MULTIPLIER - 1) * PRESTIGE_NERFS[prestige];
-}
-
-public static int getRankIndex(long totalXP) {
-    if (totalXP < FIRST_RANK_XP) return -1;
-    int rank = 0;
-    while (rank < 35 && getRankThreshold(rank + 1) <= totalXP) rank++;
-    return rank;
-}
-```
-
-### Spritesheet & Rank-up Details
-
-**CraftEngine spritesheet loading:**
-```java
-private static String[] rankMiniMessageTags = new String[36];
-private static boolean ranksLoaded = false;
-
-public static void loadRankImages() {
-    Image image = CraftEngineImages.byId(Key.of("tland:level_ranks"));
-    if (!(image instanceof BitmapImage bitmap)) return;
-    int i = 0;
-    for (int row = 0; row < bitmap.rows(); row++)
-        for (int col = 0; col < bitmap.columns(); col++)
-            rankMiniMessageTags[i++] = bitmap.miniMessageAt(row, col);
-    ranksLoaded = true;
-}
-```
-
-Call `loadRankImages()` on plugin enable (lazy, safe to retry if not yet available).
-
-**Rank-up detection in `addXP`:**
-
-```java
-public void addXP(long xp) {
-    int oldPrestige = this.rankIndex / 12;
-    this.totalXP += xp;
-    int newRank = getRankIndex(this.totalXP);
-    if (newRank > this.rankIndex) {
-        this.rankIndex = newRank;
-        int newPrestige = rankIndex / 12;
-        if (newPrestige > oldPrestige) {
-            // Fire prestige crossover celebration
-        } else {
-            // Fire normal rank-up sound
-        }
-    }
-}
-```
-
-**Prestige crossover celebration:**
 When a player crosses a prestige boundary (rank 11→12 Bronze→Silver, or rank 23→24 Silver→Gold), fire a distinct celebration event:
 - Custom title/subtitle (e.g. `"§6✧ Prestige Argent ✧"`)
 - Unique sound different from normal rank-up
@@ -163,7 +90,7 @@ When a player crosses a prestige boundary (rank 11→12 Bronze→Silver, or rank
 
 Detect in `PlayerLevelManager.addXP()`: if `getRankIndexAfter() / 12 > getRankIndexBefore() / 12`, trigger prestige celebration instead of normal rank-up sound.
 
-### XP Earning
+## XP Earning
 
 **Base XP Values (per event):**
 
@@ -184,52 +111,6 @@ Detect in `PlayerLevelManager.addXP()`: if `getRankIndexAfter() / 12 > getRankIn
 | 3 | 1.05 | 1.20 | 1.30 | 1.40 |
 | 4 | 1.10 | 1.25 | 1.35 | 1.45 |
 
-Coefficient injected from `GameRoomConfig` via `config.getCoefficient()`:
-
-```java
-public double getCoefficient() {
-    int t = maxTeams;
-    int p = teamSize.getPlayersPerTeam();
-    if (t == 2) return switch (p) { case 1 -> 1.0; case 2 -> 1.15; case 3 -> 1.25; case 4 -> 1.35; default -> 1.0; };
-    if (t == 3) return switch (p) { case 1 -> 1.05; case 2 -> 1.20; case 3 -> 1.30; case 4 -> 1.40; default -> 1.0; };
-    if (t == 4) return switch (p) { case 1 -> 1.10; case 2 -> 1.25; case 3 -> 1.35; case 4 -> 1.45; default -> 1.0; };
-    return 1.0;
-}
-```
-
-### Files to Modify
-
-| File | Changes |
-|------|---------|
-| `PlayerLevel.java` | Rewrite entity: `rankIndex` (smallint, -1), `totalXP` (bigint, 0). Remove `currentXP`, `level`. Add `addXP(long)`, `getFormattedRank()`, threshold math, spritesheet loading via `CraftEngineImages.byId("tland:level_ranks")`. Key methods: `getFormattedRank()` (returns MiniMessage tag or `"§7Non classé"`), `getRankIndex(long)`, `getRankThreshold(int)`, `getPrestigeName(int)`, `getGemName(int)`, `getLevelInRank(int)`, `getProgressInRank()`, `getXPToNextRank()` |
-| `PlayerLevelManager.java` | Remove `maxLevel`, legacy XP multipliers, `loadConfig()` refs. `addXP()` → load, call `playerLevel.addXP(xp)`, save, detect rank-up. `resetXP()` → totalXP=0, rankIndex=-1. `getTop10ByXP()` replaces `getTop10ByLevel()` |
-| `Game.java` | Add `double coefficient = 1.0` field + setter. In `onPlayerDeath`: award 15×coef kill + 8×coef assist. In `onBedDestroyed`: award 30×coef to destroyer. In `endGame`: award 200×coef to winners only. Track `destroyedBeds` stat (currently never incremented) |
-| `GameRoom.java` | Inject coefficient: `this.game.setCoefficient(config.getCoefficient())` |
-| `ScoreboardManager.java` | Ranked: `{rankMiniMessageTag} §8[{progress}/{threshold}§8] §8[{progressBar}§8]`. Unranked: `§8Non classé §8[{progress_5K/10K}§8]`. Remove `getCurrentXP()` / `getXPForNextLevel()` calls |
-| `PlayerActivity.java` | Chat prefix: `§7[{rankTag}§7]` — MiniMessage image tag for ranked, `§8Non classé` for unranked |
-| `LeaderboardCommand.java` | `LEVEL` type queries `totalXP` desc. Display rank MiniMessage tag instead of tier icon |
-| `LevelDebugCommand.java` | `addxp`, `resetxp` (replaces `removexp`), `setrank`, `info`. Remove `recalculate`, `removexp`, `setstat` triggers |
-| `Main.java` | On enable: call `PlayerLevel.loadRankImages()` (retry next tick if CraftEngine not ready) |
-
-### Database Migration
-
-```sql
-ALTER TABLE player_levels ADD COLUMN IF NOT EXISTS rank_index smallint DEFAULT -1;
-ALTER TABLE player_levels ALTER COLUMN total_xp TYPE bigint;
-ALTER TABLE player_levels DROP COLUMN IF EXISTS current_xp;
-
--- Recompute totalXP from lifetime stats using new formula
-UPDATE player_levels pl
-SET total_xp = (
-    SELECT COALESCE(ps.wins, 0) * 200
-         + COALESCE(ps.kills, 0) * 15
-         + COALESCE(ps.assists, 0) * 8
-         + COALESCE(ps.destroyed_beds, 0) * 30
-    FROM player_statistics ps
-    WHERE ps.uuid = pl.uuid
-);
-```
-
 ### Edge Cases
 
 1. **`destroyedBeds` stat never incremented** — `Game.onBedDestroyed()` must call `stat.setCurrentDestroyedBeds(...)` on the destroyer
@@ -241,44 +122,3 @@ SET total_xp = (
 7. **Scoreboard uses removed methods** — `getCurrentXP()` → `getProgressInRank()`, `getXPForNextLevel()` → `getXPToNextRank()`
 8. **Prestige crossover celebration** — when `rankIndexAfter / 12 > rankIndexBefore / 12`, fire distinct title/subtitle, unique sound, broadcast message
 9. **Legacy game mode coefficient default** — since legacy mode has no `GameRoomConfig`, `Game.java` must declare `private double coefficient = 1.0;` so it always defaults to 1.0 without a setter call
-
-### Implementation Order
-
-1. **`PlayerLevel.java`** — data model, threshold math, spritesheet loading
-2. **`PlayerLevelManager.java`** — XP add/reset, rank-up detection, top-10 query
-3. **`GameRoomConfig.java` + `GameRoom.java`** — coefficient lookup and injection
-4. **`Game.java`** — XP awards with coefficient, bed-destroyed stat tracking
-5. **`ScoreboardManager.java`** — rank display
-6. **`PlayerActivity.java`** — chat format
-7. **`LeaderboardCommand.java`** — rank leaderboard
-8. **`LevelDebugCommand.java`** — updated debug commands
-9. **`config.yml`** — remove old config, add rank config
-10. **`Main.java`** — init call for image loading
-
-### config.yml Changes
-
-Remove:
-```yaml
-maxLevel: 150
-xpMultipliers:
-  wins: 100
-  losses: 20
-  kills: 15
-  assists: 5
-  deaths: -10
-```
-
-Add:
-```yaml
-rank:
-  first-rank-xp: 10000
-  rank-multiplier: 1.25
-  prestige-nerfs:
-    - 1.0   # Bronze
-    - 0.8   # Silver
-    - 0.5   # Gold
-```
-
----
-
-## Build System & Dependencies
