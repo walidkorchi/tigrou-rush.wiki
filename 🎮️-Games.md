@@ -1,4 +1,4 @@
-# Game States
+# States
 
 `CREATING → WAITING → RUNNING → STOPPED`
 
