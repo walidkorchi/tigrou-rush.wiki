@@ -1,3 +1,19 @@
+# Restrictions
+
+| Action | Status |
+|---|---|
+| Crafting | Always blocked |
+| Dropping armor | Always blocked |
+| Sleeping in beds | Always blocked |
+| Placing non-sandstone/end stone/TNT blocks | Blocked |
+| Placing blocks within 3 blocks of a bed | Blocked |
+| Placing blocks in the forbidden zone | Blocked (pre-overtime, 2-team games only) |
+| Ender chest access | Allowed (persists through death) |
+| Ender chest cleared | On game end |
+| **Hub:** taking any damage | Blocked for all players (fire, fall, explosions, entities). Not applied when legacy single-world game is active. |
+| **Hub:** block interactions | Blocked for non-OP players — containers (barrels, hoppers, chests), doors, trapdoors, and farmland trampling |
+| **Hub:** inventory manipulation | Blocked for non-OP players — move, drop, swap-hand, shift-click all cancelled |
+
 # World & Map
 
 ### GameRoom
@@ -34,7 +50,3 @@ A schematic (`waiting_room.schem`) pasted at `(0, 0, 0)` of each GameRoom's void
 ### MapType
 
 An enum of 8 visual themes for the island schematic: `NORMAL`, `OLD_SCHOOL`, `NETHER`, `END`, `AQUAMARINE`, `SUMMER`, `CHERRY`, `WINTER`. Purely cosmetic — only the island schematic filename changes (`rush_island-{type}.schem`). World environment, gameplay rules, and placeable blocks are identical across all map types. Chosen by the host at room creation.
-
----
-
-## Game States
