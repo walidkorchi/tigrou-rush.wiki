@@ -1,6 +1,6 @@
-# TigrouRush — Game Design Document
+# TigrouRush's Game Design
 
-**Platform:** Minecraft Bukkit plugin (Paper 26.1.2), Java 21  
+**Platform:** Minecraft Bukkit plugin (Paper 26.1.2), LSP > Java 21, TARGET BUILD > 25 
 **Type:** BedWars / Rush hybrid — 4/8-team arena, each team on its own island. Destroy enemy beds to prevent their respawns. Last team standing wins.
 
 # Glossary
