@@ -1,7 +1,7 @@
 # Damage
 
-- **Fall damage** is divided by `fallDamage` multiplier (default 5.0)
-- **TNT explosion damage** is divided by `TNTDamage` multiplier (default 5.0)
+- **Fall damage** is divided by `fallDamage` multiplier
+- **TNT explosion damage** is divided by `TNTDamage` multiplier
 - **Melee damage** is unmodified (default Minecraft values)
 
 # Kill & Assist Tracking
